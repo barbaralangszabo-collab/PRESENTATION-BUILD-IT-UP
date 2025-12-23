@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Presentation Phrase Builder</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ["Inter","system-ui","sans-serif"] },
+      colors: {
+        bodybg:"#E0F2F7",
+        teal:"#14B8A6",
+        teallight:"#F0FDFA",
+        headerbg:"#F3F9FF"
+      }
+    }
+  }
+}
+</script>
+
+<style>
+.blank-slot{
+  display:inline-block;
+  min-width:180px;
+  padding:6px 14px;
+  margin:2px 3px;
+  border-radius:9999px;
+  cursor:pointer;
+  font-style:italic;
+  color:#14B8A6;
+  user-select:none;
+}
+.blank-slot.active{background:#F0FDFA;font-weight:700;}
+.blank-slot.filled{background:#ECFDF5;color:#065F46;font-style:normal;}
+.blank-slot.correct{background:#D1FAE5;}
+.blank-slot.incorrect{background:#FEE2E2;}
+.used{opacity:.45;cursor:not-allowed;}
+</style>
+</head>
+
+<body class="bg-bodybg min-h-screen font-sans">
+
+<header class="bg-headerbg shadow-md">
+  <div class="text-center py-8">
+    <h1 class="text-4xl font-bold text-blue-900 tracking-tight">
+      Presentation Phrase Builder
+    </h1>
+  </div>
+</header>
+
+<div class="max-w-6xl mx-auto p-6">
+
+<section class="bg-teallight border border-teal/20 rounded-xl p-5 mb-6">
+  <p class="text-base">
+    Complete each presentation by selecting the correct discourse marker. Each gap has <strong>one clear correct answer</strong>.
+  </p>
+</section>
+
+<div class="bg-white rounded-xl shadow p-5 mb-6">
+  <label class="font-semibold text-lg">Select a topic</label>
+  <select id="topicSelect" class="w-full p-3 border rounded mt-2"></select>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <div class="md:col-span-2 bg-white rounded-xl shadow">
+    <h2 id="title" class="text-2xl font-semibold p-5 border-b"></h2>
+    <div id="content" class="p-5 text-lg leading-relaxed space-y-4"></div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow p-5">
+    <h3 class="text-xl font-semibold text-teal mb-3">Expression Bank</h3>
+    <div id="bank" class="flex flex-wrap gap-2"></div>
+  </div>
+</div>
+
+<div class="flex justify-end gap-4 mt-6">
+  <button id="resetBtn" class="px-6 py-3 bg-orange-400 text-white rounded-xl">Reset</button>
+  <button id="checkBtn" class="px-6 py-3 bg-teal text-white rounded-xl" disabled>Check</button>
+  <button id="revealBtn" class="px-6 py-3 bg-blue-700 text-white rounded-xl">Reveal Answers</button>
+</div>
+
+</div>
+
+<script>
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+const expressions = [
+{id:1,text:"I would like to begin by saying that..."},
+{id:2,text:"Today I am here to talk about..."},
+{id:3,text:"To begin, let’s take a closer look at..."},
+{id:4,text:"To explore this subject in more detail..."},
+{id:5,text:"A key point that we should think about is..."},
+{id:6,text:"To give you an example, I will tell you..."},
+{id:7,text:"Also, it is very important to mention that..."},
+{id:8,text:"Different from what most people think..."},
+{id:9,text:"That said..."},
+{id:10,text:"With this in mind..."},
+{id:11,text:"This leads us to consider..."},
+{id:12,text:"Building on this reasoning..."},
+{id:13,text:"Seen in a wider context..."},
+{id:14,text:"However, in practice..."},
+{id:15,text:"To recap the primary themes of our presentation..."},
+{id:16,text:"In the light of our discussion, we can infer..."},
+{id:17,text:"Summarizing our journey today, we can say..."},
+{id:18,text:"Wrapping up, the key takeaways from our talk are..."},
+{id:19,text:"As we come to an end, let’s revisit the main points..."},
+{id:20,text:"Drawing our discussion to a close, the principal conclusions are..."},
+{id:21,text:"Coming to an end, our central message is..."},
+{id:22,text:"Let’s start by discussing..."},
+{id:23,text:"First of all, let’s think about..."},
+{id:24,text:"To illustrate this point, let me share..."},
+{id:25,text:"Looking at the bigger picture, we can conclude..."},
+{id:26,text:"Following this line of thought..."},
+{id:27,text:"Rather than viewing this as a limitation..."},
+{id:28,text:"This challenge, however, also presents an opportunity..."},
+{id:29,text:"While this may hold true in theory..."},
+{id:30,text:"To bridge this with our next topic..."}
+];
+
+const topics = [
+{
+  title:"The Rise of AI",
+  blanks:[1,2,4,7,8,18],
+  content:`
+  <p><span class="blank-slot" data-correct="1"></span> the accelerating rise of Artificial Intelligence, not as a distant or speculative future development, but as an operational reality that is already reshaping strategic decision-making across industries.</p>
+  <p><span class="blank-slot" data-correct="2"></span> how AI systems are now embedded in everyday workflows, from customer service triage and logistics optimisation to information filtering, recommendation systems, and automated decision support.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the next phase of adoption, in which algorithmic systems increasingly influence high-stakes domains such as healthcare prioritisation, recruitment screening, credit assessment, and public administration.</p>
+  <p><span class="blank-slot" data-correct="7"></span> that governance frameworks cannot be added retrospectively; transparency, accountability, bias mitigation, and data stewardship must be integrated from the earliest stages of system design.</p>
+  <p><span class="blank-slot" data-correct="8"></span> the widespread assumption that algorithms are neutral or objective, when in practice they reflect the data, incentives, and assumptions embedded by human designers.</p>
+  <p><span class="blank-slot" data-correct="18"></span></p>`
+},
+
+{
+  title:"Saving the Bees",
+  blanks:[22,5,24,10,20,21],
+  content:`
+  <p><span class="blank-slot" data-correct="22"></span> the decline of global bee populations and why this trend represents a systemic ecological and economic risk rather than a marginal environmental concern.</p>
+  <p><span class="blank-slot" data-correct="5"></span> the scale of human dependence on pollinators, as bees support biodiversity, stabilise ecosystems, and enable the production of crops that form the foundation of global food systems.</p>
+  <p><span class="blank-slot" data-correct="24"></span> a clear cause-and-effect relationship: as pollinator numbers decline, agricultural yields become less predictable, food prices more volatile, and ecosystems more vulnerable to shock.</p>
+  <p><span class="blank-slot" data-correct="10"></span> practical interventions that individuals and communities can adopt, including planting native species, reducing pesticide use, and creating connected pollinator-friendly habitats.</p>
+  <p><span class="blank-slot" data-correct="20"></span> that large-scale policy measures, such as agricultural regulation and habitat restoration, significantly amplify the impact of individual action.</p>
+  <p><span class="blank-slot" data-correct="21"></span></p>`
+},
+
+{
+  title:"The Importance of Sleep",
+  blanks:[2,23,4,6,14,19],
+  content:`
+  <p><span class="blank-slot" data-correct="2"></span> a biological necessity that quietly determines cognitive performance, emotional stability, and long-term physical health: consistent, high-quality sleep.</p>
+  <p><span class="blank-slot" data-correct="23"></span> how chronic sleep deprivation has become normalised in professional cultures where long working hours are often misinterpreted as dedication rather than diminished effectiveness.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the range of functions that deteriorate when sleep is insufficient, including attention control, memory consolidation, emotional regulation, and risk assessment.</p>
+  <p><span class="blank-slot" data-correct="6"></span> a simple illustration: individuals operating on limited sleep typically require more time to complete tasks while simultaneously making more avoidable errors.</p>
+  <p><span class="blank-slot" data-correct="14"></span> the counter-intuitive reality that reducing sleep to “gain time” often results in lower overall productivity.</p>
+  <p><span class="blank-slot" data-correct="19"></span></p>`
+},
+
+{
+  title:"The History of Chocolate",
+  blanks:[1,3,4,13,9,17],
+  content:`
+  <p><span class="blank-slot" data-correct="1"></span> the history of chocolate as a narrative shaped by cultural values, trade routes, and technological innovation across centuries.</p>
+  <p><span class="blank-slot" data-correct="3"></span> the role of cacao in Mesoamerican societies, where it held ritual, symbolic, and economic significance rather than serving merely as a food product.</p>
+  <p><span class="blank-slot" data-correct="4"></span> chocolate’s transformation in Europe, as changing tastes, access to sugar, and evolving social customs gradually reshaped its consumption.</p>
+  <p><span class="blank-slot" data-correct="13"></span> the industrialisation of chocolate production, which dramatically expanded access while standardising quality and lowering costs.</p>
+  <p><span class="blank-slot" data-correct="9"></span> the ethical dimensions of chocolate’s global supply chain, including labour conditions and environmental impact.</p>
+  <p><span class="blank-slot" data-correct="17"></span></p>`
+},
+
+{
+  title:"Why Learning a Second Language Matters",
+  blanks:[2,5,4,12,11,18],
+  content:`
+  <p><span class="blank-slot" data-correct="2"></span> the strategic value of second-language acquisition in professional environments shaped by globalisation and cross-border collaboration.</p>
+  <p><span class="blank-slot" data-correct="5"></span> the cognitive benefits associated with language learning, including improved memory, attentional control, and mental flexibility.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the interpersonal advantages that arise from cultural sensitivity and a deeper understanding of how meaning is constructed across societies.</p>
+  <p><span class="blank-slot" data-correct="12"></span> the professional implications for multilingual individuals, who often access wider markets and more complex roles.</p>
+  <p><span class="blank-slot" data-correct="11"></span> language learning as a long-term investment in adaptability rather than a short-term skill.</p>
+  <p><span class="blank-slot" data-correct="18"></span></p>`
+},
+
+{
+  title:"How Solar Energy Works",
+  blanks:[22,3,4,24,10,20],
+  content:`
+  <p><span class="blank-slot" data-correct="22"></span> how solar energy is converted into usable electricity through a sequence of interconnected physical and technological processes.</p>
+  <p><span class="blank-slot" data-correct="3"></span> the photovoltaic effect, whereby sunlight excites electrons within solar cells, generating direct electrical current.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the pathway from energy generation to consumption, including conversion, storage, monitoring, and grid integration.</p>
+  <p><span class="blank-slot" data-correct="24"></span> a real-world illustration showing how output varies depending on daylight conditions, orientation, and user demand.</p>
+  <p><span class="blank-slot" data-correct="10"></span> the role of the inverter, which converts direct current into alternating current suitable for household and grid use.</p>
+  <p><span class="blank-slot" data-correct="20"></span></p>`
+},
+
+{
+  title:"The Benefits of Exercise on Mental Health",
+  blanks:[2,4,24,7,14,17],
+  content:`
+  <p><span class="blank-slot" data-correct="2"></span> the relationship between physical activity and mental wellbeing, particularly in high-stress professional and academic environments.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the physiological mechanisms linking exercise to mood regulation, including neurotransmitter release and improved sleep quality.</p>
+  <p><span class="blank-slot" data-correct="24"></span> a practical example demonstrating how even short periods of movement can improve focus and reduce anxiety.</p>
+  <p><span class="blank-slot" data-correct="7"></span> the stabilising effect of routine, as regular exercise introduces structure and predictability into daily life.</p>
+  <p><span class="blank-slot" data-correct="14"></span> the often-overlooked cost of eliminating movement entirely, which can intensify stress rather than relieve it.</p>
+  <p><span class="blank-slot" data-correct="17"></span></p>`
+},
+
+{
+  title:"Explaining the Water Cycle",
+  blanks:[1,3,4,12,13,19],
+  content:`
+  <p><span class="blank-slot" data-correct="1"></span> the water cycle as an integrated planetary system that continuously redistributes water across land, atmosphere, and oceans.</p>
+  <p><span class="blank-slot" data-correct="3"></span> evaporation and transpiration as processes that move water from surfaces and vegetation into the atmosphere.</p>
+  <p><span class="blank-slot" data-correct="4"></span> condensation, during which cooling vapour forms clouds that temporarily store atmospheric moisture.</p>
+  <p><span class="blank-slot" data-correct="12"></span> precipitation and collection returning water to terrestrial and aquatic systems.</p>
+  <p><span class="blank-slot" data-correct="13"></span> the broader significance of the cycle for climate regulation, agriculture, and ecosystem stability.</p>
+  <p><span class="blank-slot" data-correct="19"></span></p>`
+},
+
+{
+  title:"The Impact of Social Media on Communication",
+  blanks:[2,4,8,9,16,20],
+  content:`
+  <p><span class="blank-slot" data-correct="2"></span> how social media has reshaped communication by accelerating exchange and altering expectations of visibility and responsiveness.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the advantages of rapid connectivity, low-cost dissemination, and access to previously unreachable audiences.</p>
+  <p><span class="blank-slot" data-correct="8"></span> the challenges associated with fragmented attention, emotional amplification, and polarisation.</p>
+  <p><span class="blank-slot" data-correct="9"></span> the growing gap between interaction volume and depth of mutual understanding.</p>
+  <p><span class="blank-slot" data-correct="16"></span> the complex and often contradictory outcomes for individuals and societies.</p>
+  <p><span class="blank-slot" data-correct="20"></span></p>`
+},
+
+{
+  title:"The Basics of Financial Literacy",
+  blanks:[22,5,4,6,10,18],
+  content:`
+  <p><span class="blank-slot" data-correct="22"></span> the foundations of financial literacy as practical competencies rather than abstract economic theory.</p>
+  <p><span class="blank-slot" data-correct="5"></span> budgeting as a diagnostic tool that reveals spending patterns and financial blind spots.</p>
+  <p><span class="blank-slot" data-correct="4"></span> saving as a mechanism for resilience against unexpected expenses.</p>
+  <p><span class="blank-slot" data-correct="6"></span> an illustrative example showing how small recurring costs accumulate over time.</p>
+  <p><span class="blank-slot" data-correct="10"></span> investing as a disciplined, long-term strategy rather than short-term speculation.</p>
+  <p><span class="blank-slot" data-correct="18"></span></p>`
+},
+
+{
+  title:"The Life of a Volcano",
+  blanks:[1,3,4,24,14,21],
+  content:`
+  <p><span class="blank-slot" data-correct="1"></span> the life cycle of a volcano as a geological process unfolding over long timescales.</p>
+  <p><span class="blank-slot" data-correct="3"></span> magma generation driven by heat and pressure beneath the Earth’s crust.</p>
+  <p><span class="blank-slot" data-correct="4"></span> pressure accumulation as gases expand and containment weakens.</p>
+  <p><span class="blank-slot" data-correct="24"></span> a concrete illustration of eruption dynamics and their environmental consequences.</p>
+  <p><span class="blank-slot" data-correct="14"></span> variation in eruption styles depending on viscosity, gas content, and geological context.</p>
+  <p><span class="blank-slot" data-correct="21"></span></p>`
+},
+
+{
+  title:"The Importance of Recycling Plastics",
+  blanks:[2,5,4,7,16,19],
+  content:`
+  <p><span class="blank-slot" data-correct="2"></span> why recycling plastics represents a critical intervention in reducing pollution and resource depletion.</p>
+  <p><span class="blank-slot" data-correct="5"></span> the immediate environmental benefits, including reduced landfill pressure and lower risk of marine contamination.</p>
+  <p><span class="blank-slot" data-correct="4"></span> the resource-efficiency rationale, as recycling reduces dependence on fossil-based raw materials.</p>
+  <p><span class="blank-slot" data-correct="7"></span> the importance of correct sorting practices, since contamination can undermine entire recycling streams.</p>
+  <p><span class="blank-slot" data-correct="16"></span> the need for alignment between individual behaviour, infrastructure, and policy.</p>
+  <p><span class="blank-slot" data-correct="19"></span></p>`
+},
+
+{
+  title:"The Greatest Inventions of the 20th Century",
+  blanks:[1,5,24,12,13,20],
+  content:`
+  <p><span class="blank-slot" data-correct="1"></span> three inventions that fundamentally reshaped the social, economic, and technological landscape of the twentieth century.</p>
+  <p><span class="blank-slot" data-correct="5"></span> the automobile’s transformation of mobility, urban planning, and labour markets.</p>
+  <p><span class="blank-slot" data-correct="24"></span> a concrete illustration of accelerated trade enabled by faster and more flexible transportation.</p>
+  <p><span class="blank-slot" data-correct="12"></span> the computer’s role in large-scale information processing, automation, and coordination.</p>
+  <p><span class="blank-slot" data-correct="13"></span> the internet as a communication infrastructure that redefined access to knowledge.</p>
+  <p><span class="blank-slot" data-correct="20"></span></p>`
+}
+];
+
+/* ================= APP LOGIC ================= */
+const select=document.getElementById("topicSelect");
+const titleEl=document.getElementById("title");
+const contentEl=document.getElementById("content");
+const bankEl=document.getElementById("bank");
+const checkBtn=document.getElementById("checkBtn");
+const resetBtn=document.getElementById("resetBtn");
+const revealBtn=document.getElementById("revealBtn");
+
+let active=null, used=new Set(), current=null;
+
+topics.forEach((t,i)=>{
+  const opt=document.createElement("option");
+  opt.value=i; opt.textContent=t.title;
+  select.appendChild(opt);
+});
+
+select.onchange=load;
+resetBtn.onclick=load;
+checkBtn.onclick=check;
+revealBtn.onclick=revealAnswers;
+
+function releaseChoice(blank){
+  if(blank.dataset.choice){
+    used.delete(Number(blank.dataset.choice));
+    delete blank.dataset.choice;
+    blank.textContent="__________";
+    blank.classList.remove("filled","correct","incorrect");
+  }
+}
+
+function load(){
+  used.clear();
+  active=null;
+  current=topics[select.value];
+  titleEl.textContent=current.title;
+  contentEl.innerHTML=current.content;
+
+  document.querySelectorAll(".blank-slot").forEach(b=>{
+    b.textContent="__________";
+    b.onclick=()=>{
+      document.querySelectorAll(".blank-slot.active").forEach(x=>x.classList.remove("active"));
+      releaseChoice(b);
+      b.classList.add("active");
+      active=b;
+      renderBank();
+      checkBtn.disabled=used.size!==current.blanks.length;
+    };
+  });
+
+  renderBank();
+  checkBtn.disabled=true;
+}
+
+function renderBank(){
+  bankEl.innerHTML="";
+  shuffle(expressions.filter(e=>current.blanks.includes(e.id))).forEach(e=>{
+    const btn=document.createElement("button");
+    btn.textContent=e.text;
+    btn.className="px-4 py-2 bg-yellow-100 rounded-full text-base";
+    if(used.has(e.id)){btn.disabled=true;btn.classList.add("used");}
+    btn.onclick=()=>{
+      if(!active) return;
+      active.textContent=e.text;
+      active.dataset.choice=e.id;
+      active.classList.add("filled");
+      used.add(e.id);
+      active.classList.remove("active");
+      active=null;
+      renderBank();
+      checkBtn.disabled=used.size!==current.blanks.length;
+    };
+    bankEl.appendChild(btn);
+  });
+}
+
+function check(){
+  document.querySelectorAll(".blank-slot").forEach(b=>{
+    b.classList.toggle("correct",b.dataset.choice===b.dataset.correct);
+    b.classList.toggle("incorrect",b.dataset.choice!==b.dataset.correct);
+  });
+}
+
+function revealAnswers(){
+  document.querySelectorAll(".blank-slot").forEach(b=>{
+    const expr=expressions.find(e=>e.id==b.dataset.correct);
+    b.textContent=expr.text;
+    b.dataset.choice=b.dataset.correct;
+    b.classList.add("filled","correct");
+  });
+  checkBtn.disabled=true;
+}
+
+select.value=0;
+load();
+</script>
+
+</body>
+</html>
